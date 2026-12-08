@@ -1,119 +1,206 @@
 # Hudo
 
-> A modern team task manager with real-time Kanban boards — built for teams that ship and collaborators who stay in sync.
+> A real-time team task manager built with Next.js — organize work into workspaces, boards, lists, and cards, and watch teammates' drag-and-drop changes appear live.
 
-Hudo lets teams organize work in workspaces, boards, lists, and cards — with drag-and-drop ordering and live updates across every connected client. Sign in with GitHub or Google via Auth.js, with database-backed sessions so every API route and board action stays protected. The UI is fast, clean, and built around real collaboration flows.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19.2-61dafb?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Prisma](https://img.shields.io/badge/Prisma-6.19-2d3748?style=flat-square&logo=prisma)](https://www.prisma.io)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169e1?style=flat-square&logo=postgresql&logoColor=white)](https://supabase.com)
+[![Socket.io](https://img.shields.io/badge/Socket.io-4.8-010101?style=flat-square&logo=socketdotio)](https://socket.io)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2.6-000000?style=flat-square&logo=next.js)](https://nextjs.org)
-[![React](https://img.shields.io/badge/React-19.2.4-61dafb?style=flat-square&logo=react)](https://react.dev)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169e1?style=flat-square&logo=postgresql)](https://supabase.com)
-[![Socket.io](https://img.shields.io/badge/Socket.io-4.8.3-010101?style=flat-square&logo=socket.io)](https://socket.io)
-[![Stars](https://img.shields.io/github/stars/Thryyve/hudo?style=flat-square)](https://github.com/Thryyve/hudo/stargazers)
-[![Forks](https://img.shields.io/github/forks/Thryyve/hudo?style=flat-square)](https://github.com/Thryyve/hudo/network/members)
-
----
-
-## 📸 Screenshots
-
-| Landing Page | Dashboard |
-|---|---|
-| ![Landing Page](./docs/landing.png) | ![Dashboard](./docs/dashboard.png) |
-
-| Workspace | Kanban Board |
-|---|---|
-| ![Workspace](./docs/workspace.png) | ![Kanban Board](./docs/board.png) |
-
-🌐 **Live Demo:** [hudo.vercel.app](https://hudo.vercel.app)  
-⚡ **Socket Server:** [hudo-socket.onrender.com](https://hudo-socket.onrender.com)
+**Live Demo:** [hudo.vercel.app](https://hudo.vercel.app)  
+**Socket Server:** [hudo-socket.onrender.com](https://hudo-socket.onrender.com)
 
 ---
 
 ## Table of Contents
 
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Getting Started](#️-getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Environment Variables](#environment-variables)
-  - [Running the Project](#running-the-project)
-- [Project Structure](#-project-structure)
-- [API Documentation](#-api-documentation)
-- [Real-time Events](#-real-time-events)
-- [Testing](#-testing)
-- [Deployment](#-deployment)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Author](#-author)
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [Architecture & Data Flow](#architecture--data-flow)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [API Reference](#api-reference)
+- [Real-time Events](#real-time-events)
+- [Engineering Trade-offs & Roadmap](#engineering-trade-offs--roadmap)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
 
 ---
 
-## ✨ Features
+## Overview
 
-- [x] OAuth sign-in with GitHub and Google via Auth.js v5 — database sessions with the Prisma adapter
-- [x] Workspaces with slug-based routing, descriptions, and owner management
-- [x] Invite teammates by email with role checks (`OWNER` · `ADMIN` · `MEMBER`)
-- [x] Color-coded boards inside each workspace
-- [x] Lists and cards with full CRUD and inline editing
-- [x] Drag-and-drop card reordering and cross-list moves via `@dnd-kit`
-- [x] Real-time sync across clients with a standalone Socket.io server and board-scoped rooms
-- [x] Zod validation on REST API routes and socket event payloads
-- [x] Activity logging model for workspace audit trails (schema-ready)
-- [x] Responsive UI with Tailwind CSS 4 and shadcn/ui components
+Hudo is a Trello-style collaboration tool split into two cooperating services: a **Next.js app** that serves the UI and REST API, and a **standalone Socket.io server** that fans out board changes to everyone viewing the same board.
+
+- **Workspaces** group a team's boards. Each member has a role (`OWNER` · `ADMIN` · `MEMBER`) that controls who can invite or remove people.
+- **Boards → Lists → Cards** model the work itself. Cards can be renamed inline and dragged within a list or across lists.
+- **Live collaboration:** when one user creates, deletes, or moves a card (or creates/deletes a list), every other client in that board's room updates instantly without a refresh.
+- **Authentication:** GitHub and Google sign-in through Auth.js v5 with database-backed sessions. Everything under the `(main)` route group is gated server-side, and every API route rejects unauthenticated requests with `401`.
 
 ---
 
-## 🛠️ Tech Stack
+## Screenshots
 
-| Area | Technologies |
-|---|---|
-| **Framework** | Next.js 16.2.6 (App Router), React 19.2.4, TypeScript 5 |
-| **Auth** | Auth.js v5 (NextAuth), `@auth/prisma-adapter`, GitHub + Google OAuth |
-| **Database** | PostgreSQL (Supabase) via Prisma 6.19.3 and `@prisma/adapter-pg` |
-| **Real-time** | Socket.io 4.8.3 (standalone `server/index.ts`) |
-| **UI** | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide icons |
-| **Interactions** | `@dnd-kit` (drag-and-drop), Sonner (toasts) |
+| Landing Page | Dashboard |
+| :---: | :---: |
+| ![Landing Page](./docs/landing.png) | ![Dashboard](./docs/dashboard.png) |
+
+| Workspace | Kanban Board |
+| :---: | :---: |
+| ![Workspace](./docs/workspace.png) | ![Kanban Board](./docs/board.png) |
+
+---
+
+## Key Features
+
+- **OAuth Sign-in with Database Sessions:** GitHub and Google providers via Auth.js v5 and `@auth/prisma-adapter`. The `session` callback attaches `user.id` so route handlers can authorize by user.
+- **Workspace Roles & Membership:** Creating a workspace automatically creates an `OWNER` membership. Only `OWNER`/`ADMIN` members can add or remove people, and the owner can never be removed.
+- **Kanban Boards:** Color-coded boards per workspace, lists ordered by an integer `order`, and cards with inline title editing and deletion.
+- **Drag-and-Drop:** Reorder cards within a list or move them across lists using `@dnd-kit`. The UI updates optimistically and persists the new order through the REST API.
+- **Real-time Sync:** Board-scoped Socket.io rooms broadcast `card-created`, `card-deleted`, `card-moved`, `list-created`, and `list-deleted` to other viewers.
+- **Validated Inputs Everywhere:** Zod schemas guard REST request bodies and every socket event payload; the socket server also refuses to relay events from a socket that hasn't joined the board's room.
+- **Operational Health Check:** `GET /api/health` runs a lightweight database query, handy for uptime monitors and for keeping a free-tier Supabase project awake.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Framework** | Next.js 16.2 (App Router), React 19.2, TypeScript 5 |
+| **Authentication** | Auth.js v5 (`next-auth@beta`), `@auth/prisma-adapter`, GitHub + Google OAuth |
+| **Database** | PostgreSQL (Supabase), Prisma 6.19 with `@prisma/adapter-pg` |
+| **Real-time** | Socket.io 4.8 (standalone server in `server/index.ts`) |
+| **UI** | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide icons, Sonner toasts |
+| **Interactions** | `@dnd-kit` (core + sortable) |
 | **Validation** | Zod 4 |
-| **DevOps** | Vercel (app + API), Render (socket server), Supabase (database) |
+| **Hosting** | Vercel (app + API), Render (socket server), Supabase (database) |
 
 ---
 
-## 🚀 Getting Started
+## Architecture & Data Flow
+
+```text
+                      ┌──────────────────────────────────┐
+                      │   Next.js App (Vercel)           │
+                      │   UI + REST route handlers       │──── Prisma ───▶ ┌────────────────────┐
+┌───────────────┐     │   Auth.js session check on       │                 │ PostgreSQL         │
+│   Browser     │────▶│   every request                  │◀──────────────── │ (Supabase)         │
+│  (React SPA)  │     └──────────────────────────────────┘                 └────────────────────┘
+│               │
+│               │     ┌──────────────────────────────────┐
+│               │◀───▶│   Socket.io Server (Render)      │
+└───────────────┘ WS  │   Board rooms · Zod-validated    │
+                      │   relay, no database access      │
+                      └──────────────────────────────────┘
+```
+
+**How a change travels:**
+
+1. The user acts (e.g., drops a card into another list). The UI updates immediately.
+2. The browser persists the change through the REST API (`PATCH /api/cards/:cardId`).
+3. On success, the browser emits a socket event (`card-moved`) to the Socket.io server.
+4. The server validates the payload and relays it to every *other* socket in that board's room, and those clients patch their local state.
+
+**Why two services?** Vercel's serverless runtime can't hold long-lived WebSocket connections, so the Socket.io server runs separately on Render. It stays stateless with respect to data: the database remains the single source of truth, and sockets only carry change notifications.
+
+### Schema Relationships
+
+- **Auth.js models:** `User`, `Account`, `Session`, `VerificationToken`, as required by the Prisma adapter. Deleting a user cascades to their accounts and sessions.
+- **`Workspace`:** Has a unique `slug`, an `owner` (`User`), and many `members` and `boards`.
+- **`WorkspaceMember`:** Junction between `User` and `Workspace` with a `role` (`OWNER` | `ADMIN` | `MEMBER`) and a composite unique constraint on `[workspaceId, userId]`.
+- **`Board` → `List` → `Card`:** A board has many lists, a list has many cards, each with an integer `order`. Deleting a parent cascades to its children.
+- **`Card`:** Also carries optional `description`, `assigneeId`, and `dueDate` fields (see [roadmap](#engineering-trade-offs--roadmap)).
+- **`Activity`:** An audit-log model (`action`, `entityType`, `entityId`, `entityTitle`) linked to user, workspace, board, and card. The schema is in place; writes are planned.
+
+---
+
+## Project Structure
+
+```text
+hudo/
+├── app/
+│   ├── (auth)/
+│   │   └── sign-in/                 # OAuth sign-in page (GitHub / Google)
+│   ├── (main)/                      # Auth-gated app shell (server-side redirect)
+│   │   ├── dashboard/               # Workspace overview
+│   │   ├── workspace/[workspaceId]/ # Boards & members for a workspace
+│   │   └── board/[boardId]/         # Kanban view, drag-and-drop, socket client
+│   ├── api/
+│   │   ├── auth/[...nextauth]/      # Auth.js route handlers
+│   │   ├── workspaces/              # Workspace CRUD, invites, member removal
+│   │   ├── boards/                  # Board create / read / delete
+│   │   ├── lists/                   # List create / rename / delete
+│   │   ├── cards/                   # Card create / update / delete
+│   │   └── health/                  # DB health check
+│   ├── page.tsx                     # Landing page
+│   └── layout.tsx
+├── components/
+│   ├── ui/                          # shadcn/ui primitives
+│   ├── shared/                      # Navbar, sidebar, session provider
+│   └── modules/                     # Feature components (board, card, workspace)
+├── lib/
+│   ├── auth.ts                      # Auth.js config + Prisma adapter
+│   ├── db.ts                        # Prisma client singleton (pg pool)
+│   └── validations/                 # Shared Zod schemas
+├── prisma/
+│   ├── schema.prisma                # Auth.js + application models
+│   └── migrations/
+├── server/
+│   └── index.ts                     # Standalone Socket.io server
+├── types/                           # Shared TypeScript types
+├── .env.example
+└── LICENSE
+```
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) **v20+**
-- [PostgreSQL](https://www.postgresql.org/) — local instance or [Supabase](https://supabase.com) project
-- OAuth apps for [GitHub](https://github.com/settings/developers) and/or [Google](https://console.cloud.google.com/apis/credentials)
+- **Node.js** `v20.9` or higher
+- **npm** `v10` or higher
+- **PostgreSQL**: a local instance or a free [Supabase](https://supabase.com) project
+- An OAuth app for [GitHub](https://github.com/settings/developers) and/or [Google](https://console.cloud.google.com/apis/credentials)
 
-### Installation
-
-**1. Clone the repository**
+### 1. Clone the Repository
 
 ```bash
-git clone git@github.com:Thryyve/hudo.git
+git clone https://github.com/Thryyve/hudo.git
 cd hudo
 ```
 
-**2. Install dependencies**
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-**3. Configure environment**
+### 3. Configure Environment Variables
 
-Create a `.env` file in the project root:
+```bash
+cp .env.example .env
+```
+
+Fill in `.env`:
 
 ```env
-# Database (Supabase: use Transaction pooler + Direct connection)
-DATABASE_URL="postgresql://..."
-DIRECT_URL="postgresql://..."
+# Database (Supabase: pooled "Transaction" URL + "Direct" URL)
+DATABASE_URL="postgresql://user:password@host:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://user:password@host:5432/postgres"
 
-# Auth.js
-AUTH_SECRET="your_auth_secret_from_openssl_rand_base64_32"
+# Auth.js — generate with: openssl rand -base64 32
+AUTH_SECRET="your_generated_secret"
+
+# OAuth providers (configure at least one)
 GITHUB_CLIENT_ID="your_github_client_id"
 GITHUB_CLIENT_SECRET="your_github_client_secret"
 GOOGLE_CLIENT_ID="your_google_client_id"
@@ -124,140 +211,148 @@ NEXT_PUBLIC_APP_URL="http://localhost:3000"
 NEXT_PUBLIC_SOCKET_URL="http://localhost:3001"
 ```
 
-**4. Set up the database**
+When creating the OAuth apps, set the callback URLs to:
+
+- GitHub: `http://localhost:3000/api/auth/callback/github`
+- Google: `http://localhost:3000/api/auth/callback/google`
+
+### 4. Set Up the Database
 
 ```bash
 npx prisma migrate dev
 ```
 
-**5. Generate Prisma client** (if needed)
+This applies the migrations and generates the Prisma client. If you ever need to regenerate the client on its own, run `npx prisma generate`.
 
-```bash
-npx prisma generate
-```
+### 5. Run the App
 
-### Environment Variables
-
-| Variable | Description | Example |
-|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection (pooled) | `postgresql://user:pass@host:6543/db?pgbouncer=true` |
-| `DIRECT_URL` | Direct PostgreSQL URL for migrations | `postgresql://user:pass@host:5432/db` |
-| `AUTH_SECRET` | Auth.js encryption secret | `openssl rand -base64 32` |
-| `GITHUB_CLIENT_ID` | GitHub OAuth app client ID | — |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth app secret | — |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID | — |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | — |
-| `NEXT_PUBLIC_APP_URL` | Public app URL (CORS + redirects) | `http://localhost:3000` |
-| `NEXT_PUBLIC_SOCKET_URL` | Socket.io server URL | `http://localhost:3001` |
-| `PORT` | Socket server port (production) | `3001` |
-
-### Running the Project
-
-Run Next.js and the Socket.io server together:
+Start the Next.js app and the Socket.io server together:
 
 ```bash
 npm run dev:all
 ```
 
-Or in separate terminals:
-
-**Terminal 1 — Next.js**
+Or run them in separate terminals:
 
 ```bash
-npm run dev
+npm run dev      # Next.js at http://localhost:3000
+npm run socket   # Socket.io at http://localhost:3001
 ```
 
-**Terminal 2 — Socket.io server**
+Open [http://localhost:3000](http://localhost:3000) and sign in. To see real-time sync, open the same board in two browser windows (using two different accounts that belong to the same workspace) and drag a card in one of them.
 
-```bash
-npm run socket
-```
+### Available Scripts
 
-Open [http://localhost:3000](http://localhost:3000).
+| Script | Description |
+| :--- | :--- |
+| `npm run dev` | Start the Next.js development server |
+| `npm run socket` | Start the Socket.io server with file watching (`tsx watch`) |
+| `npm run dev:all` | Run both of the above concurrently |
+| `npm run build` | Create a production build of the Next.js app |
+| `npm start` | Start the Socket.io server (`tsx server/index.ts`), used on Render |
+| `npm run lint` | Lint with ESLint (`eslint-config-next`) |
 
-**Production build**
+### Environment Variables Reference
 
-```bash
-# Next.js
-npm run build
-npm run start   # runs socket server via package.json "start" script
+| Variable | Required | Used By | Description |
+| :--- | :---: | :--- | :--- |
+| `DATABASE_URL` | Yes | App | PostgreSQL connection string (pooled in production) |
+| `DIRECT_URL` | Yes | Prisma CLI | Direct connection string used for migrations |
+| `AUTH_SECRET` | Yes | App | Secret used by Auth.js to sign and encrypt cookies |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Yes* | App | GitHub OAuth credentials |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Yes* | App | Google OAuth credentials |
+| `NEXT_PUBLIC_APP_URL` | Yes | App + Socket server | App origin; the socket server allows it through CORS |
+| `NEXT_PUBLIC_SOCKET_URL` | Yes | App (browser) | URL the browser connects to for real-time events |
+| `PORT` | No | Socket server | Port to listen on (defaults to `3001`) |
 
-# For local production preview of the app only:
-npx next start
-```
-
-> **Note:** In production, deploy the Next.js app on Vercel and the Socket.io server separately on Render. The `start` script runs `server/index.ts`; host the Next.js app on Vercel (or similar) with `next build` + platform start command.
+\* Both providers are registered in `lib/auth.ts`, so provide credentials for each one you want to use.
 
 ---
 
-## 📁 Project Structure
+## API Reference
 
+All JSON routes read the Auth.js session cookie. Errors are returned as `{ "error": "<message>" }` with a `400`, `401`, `403`, `404`, `409`, or `500` status.
+
+**Access levels:** *Session* = any signed-in user · *Member* = member of the relevant workspace · *Owner/Admin* = `OWNER` or `ADMIN` role in the workspace.
+
+### Workspaces (`/api/workspaces`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/workspaces` | Session | List workspaces the current user belongs to |
+| `POST` | `/api/workspaces` | Session | Create a workspace; slug is auto-generated and the creator becomes `OWNER` |
+| `GET` | `/api/workspaces/:workspaceId` | Member | Get a workspace with its members and boards |
+| `POST` | `/api/workspaces/:workspaceId/invite` | Owner/Admin | Add an existing user by `email` as a `MEMBER` (`404` if unregistered, `409` if already a member) |
+| `DELETE` | `/api/workspaces/:workspaceId/members/:memberId` | Owner/Admin | Remove a member (the `OWNER` cannot be removed) |
+
+### Boards (`/api/boards`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/boards` | Member | Create a board (`title` ≤ 50 chars, optional `description` ≤ 200, `color`, `workspaceId`) |
+| `GET` | `/api/boards/:boardId` | Member | Get a board with ordered lists and cards |
+| `DELETE` | `/api/boards/:boardId` | Session ¹ | Delete a board and its lists/cards |
+
+### Lists (`/api/lists`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/lists` | Member | Create a list at the end of a board |
+| `PATCH` | `/api/lists/:listId` | Session ¹ | Rename a list |
+| `DELETE` | `/api/lists/:listId` | Session ¹ | Delete a list and its cards |
+
+### Cards (`/api/cards`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/cards` | Session ¹ | Create a card at the end of a list |
+| `PATCH` | `/api/cards/:cardId` | Session ¹ | Update `title`, `description`, `listId`, or `order` |
+| `DELETE` | `/api/cards/:cardId` | Session ¹ | Delete a card |
+
+### Auth & Health
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :---: | :--- |
+| `GET` / `POST` | `/api/auth/*` | Public | Auth.js sign-in, sign-out, session, and OAuth callbacks |
+| `GET` | `/api/health` | Public | Returns `{ "status": "ok", "timestamp": "..." }` after a DB query |
+
+¹ These routes currently verify the session but not workspace membership. See [Engineering Trade-offs & Roadmap](#engineering-trade-offs--roadmap).
+
+<details>
+<summary><strong>Sample Payload — POST /api/cards</strong></summary>
+
+**Request**
+```json
+{
+  "title": "Design onboarding flow",
+  "listId": "cmpa1b2c30001xyz"
+}
 ```
-hudo/
-├── app/
-│   ├── (auth)/                      # Sign-in flow
-│   │   └── sign-in/
-│   ├── (main)/                      # Protected app shell
-│   │   ├── dashboard/               # Workspace overview
-│   │   ├── workspace/[workspaceId]/ # Boards in a workspace
-│   │   └── board/[boardId]/         # Kanban view + real-time sync
-│   └── api/                         # REST API routes
-│       ├── auth/[...nextauth]/      # Auth.js handlers
-│       ├── workspaces/              # Workspace CRUD + invites + members
-│       ├── boards/                  # Board CRUD
-│       ├── lists/                   # List CRUD
-│       └── cards/                   # Card CRUD + reorder
-├── components/
-│   ├── ui/                          # shadcn/ui primitives
-│   ├── shared/                      # Navbar, sidebar, layout
-│   └── modules/                     # Workspace, board, card features
-├── lib/
-│   ├── auth.ts                      # Auth.js + Prisma adapter config
-│   ├── db.ts                        # Prisma client singleton (pg pool)
-│   └── validations/                 # Zod schemas per domain
-├── server/
-│   └── index.ts                     # Standalone Socket.io server
-├── prisma/
-│   ├── schema.prisma                # Auth.js + app models
-│   └── migrations/
-└── types/                           # Shared TypeScript types
+
+**Response (`201 Created`)**
+```json
+{
+  "id": "cmpa1b2c30009abc",
+  "title": "Design onboarding flow",
+  "description": null,
+  "order": 3,
+  "listId": "cmpa1b2c30001xyz",
+  "assigneeId": null,
+  "dueDate": null,
+  "createdAt": "2026-05-24T09:15:00.000Z",
+  "updatedAt": "2026-05-24T09:15:00.000Z"
+}
 ```
+</details>
 
 ---
 
-## 🌐 API Documentation
+## Real-time Events
 
-All JSON API routes require an authenticated session (Auth.js cookie) unless noted. Unauthorized requests return `401`.
-
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| `GET` | `/api/workspaces` | List workspaces for the signed-in user | ✅ |
-| `POST` | `/api/workspaces` | Create a workspace (owner membership auto-created) | ✅ |
-| `GET` | `/api/workspaces/:workspaceId` | Get workspace with boards | ✅ |
-| `POST` | `/api/workspaces/:workspaceId/invite` | Invite member by email (`OWNER` / `ADMIN` only) | ✅ |
-| `DELETE` | `/api/workspaces/:workspaceId/members/:memberId` | Remove a workspace member | ✅ |
-| `POST` | `/api/boards` | Create a board in a workspace | ✅ |
-| `GET` | `/api/boards/:boardId` | Get board with lists and cards | ✅ |
-| `DELETE` | `/api/boards/:boardId` | Delete a board | ✅ |
-| `POST` | `/api/lists` | Create a list on a board | ✅ |
-| `PATCH` | `/api/lists/:listId` | Update list title | ✅ |
-| `DELETE` | `/api/lists/:listId` | Delete a list | ✅ |
-| `POST` | `/api/cards` | Create a card in a list | ✅ |
-| `PATCH` | `/api/cards/:cardId` | Update title, description, `listId`, or `order` | ✅ |
-| `DELETE` | `/api/cards/:cardId` | Delete a card | ✅ |
-
-Auth routes are handled by Auth.js at `/api/auth/*` (sign-in, sign-out, callbacks).
-
-**Workspace member roles:** `OWNER` · `ADMIN` · `MEMBER`
-
----
-
-## ⚡ Real-time Events
-
-Clients connect to the Socket.io server, join a board room, and broadcast changes to other viewers.
+Clients connect to the Socket.io server over WebSocket, join a room named after the board ID, and broadcast changes to everyone else in that room (the sender is excluded).
 
 | Client → Server | Server → Room | Payload |
-|---|---|---|
+| :--- | :--- | :--- |
 | `join-board` | — | `boardId` |
 | `leave-board` | — | `boardId` |
 | `card-created` | `card-created` | `{ boardId, listId, card }` |
@@ -266,66 +361,69 @@ Clients connect to the Socket.io server, join a board room, and broadcast change
 | `list-created` | `list-created` | `{ boardId, list }` |
 | `list-deleted` | `list-deleted` | `{ boardId, listId }` |
 
-Payloads are validated with Zod on the server. Sockets must be in the board room before broadcasting.
+Every payload is parsed with Zod. Invalid payloads, or events for a board the socket hasn't joined, are rejected with an `error` event sent back to the sender. The server also answers plain HTTP requests with `{ "status": "ok", "service": "hudo" }`, which is useful as a health check on Render.
 
 ---
 
-## 🚢 Deployment
+## Engineering Trade-offs & Roadmap
+
+- **Authorization Hardening:** `POST /api/boards`, `POST /api/lists`, and the board/workspace `GET` routes already verify workspace membership. The remaining mutation routes (`DELETE /api/boards/:id`, list `PATCH`/`DELETE`, and all card routes) currently check only that the caller is signed in. Next step is a shared helper that resolves a resource to its workspace and enforces membership (and `OWNER`/`ADMIN` for destructive board actions).
+- **Socket Authentication:** The socket server is not yet tied to Auth.js sessions, so a client that knows a board ID can join its room, and CORS allows any `*.vercel.app` origin to support preview deployments. Planned fix: verify a signed token and workspace membership on `join-board`, and restrict allowed origins in production.
+- **Client-Emitted Events:** Real-time events are emitted by the browser after a successful REST call, which keeps the socket server free of database access but trusts the client to report accurately. Moving to server-emitted events (after the write succeeds) would make updates authoritative.
+- **Batched Reordering:** Dragging a card within a list sends one `PATCH` per card in that list. A single transactional "reorder" endpoint would cut request volume and avoid partial updates.
+- **Unused Schema Fields:** `Activity` (audit log), and `Card.assigneeId` / `Card.dueDate` / `Card.description` exist in the schema, but the UI doesn't use them yet. An activity feed and a card detail modal are the planned follow-ups.
+- **Invites & Roles:** Inviting adds an already-registered user directly as a `MEMBER`; there is no email delivery or pending-invite state, and no UI yet to promote someone to `ADMIN`.
+- **Automated Tests:** No test suite yet. Planned: Vitest for validation and route handlers, and Playwright for the drag-and-drop and multi-client sync flows.
+
+---
+
+## Deployment
 
 | Service | Purpose |
-|---|---|
-| **Vercel** | Next.js app + API routes |
+| :--- | :--- |
+| **Vercel** | Next.js app and API routes |
 | **Render** | Socket.io server (`npm start` → `server/index.ts`) |
 | **Supabase** | PostgreSQL (`DATABASE_URL` + `DIRECT_URL`) |
 
-**Frontend → Vercel**
+### Database (Supabase)
+1. Create a project and copy the **Transaction pooler** URL into `DATABASE_URL`.
+2. Copy the **Direct connection** URL into `DIRECT_URL`.
+3. Apply migrations against production: `npx prisma migrate deploy`.
 
+### Frontend & API (Vercel)
 1. Import the repository and deploy with the default Next.js settings.
-2. Add environment variables: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, OAuth credentials, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SOCKET_URL`.
-3. Set OAuth callback URLs to `https://<your-domain>/api/auth/callback/github` (and `/google`).
+2. Add `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, the OAuth credentials, `NEXT_PUBLIC_APP_URL`, and `NEXT_PUBLIC_SOCKET_URL` (the Render URL).
+3. Update the OAuth callback URLs to `https://<your-domain>/api/auth/callback/github` and `/google`.
 
-**Socket server → Render**
+### Socket Server (Render)
+1. Create a **Web Service** from the same repository.
+2. Set the build command to `npm install` and the start command to `npm start`.
+3. Set `NEXT_PUBLIC_APP_URL` to your Vercel URL (Render provides `PORT` automatically).
 
-1. Create a Web Service pointing at this repo.
-2. Build command: `npm install`
-3. Start command: `npm start` (runs `npx tsx server/index.ts`)
-4. Set `PORT`, `NEXT_PUBLIC_APP_URL` (your Vercel URL), and allow Vercel origins (built into `server/index.ts`).
-
-**Database → Supabase**
-
-1. Create a project and copy the **Transaction** pooler URL → `DATABASE_URL`.
-2. Copy the **Direct** connection URL → `DIRECT_URL`.
-3. Run `npx prisma migrate deploy` against production.
-
-> **Note:** Render’s free tier spins down after inactivity. The first WebSocket connection after idle may take ~30 seconds on cold start.
+> **Note:** Render's free tier spins down after inactivity, so the first WebSocket connection after an idle period can take around 30 seconds while the server cold-starts.
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-1. Fork the repository
-2. Create a feature branch: `feat/<short-description>`
-3. Commit using [Conventional Commits](https://www.conventionalcommits.org/):
-   ```
-   feat: add card due-date filters
-   fix: sync cross-list drag on socket reconnect
-   docs: improve deployment notes
-   ```
-4. Push your branch and open a Pull Request
+Contributions are welcome! To propose a change:
 
-**Code style:** ESLint via `eslint-config-next` — run `npm run lint` before submitting.
+1. Fork the repository and create a feature branch (`git checkout -b feat/your-feature`).
+2. Commit using [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat: add card due-date picker`, `fix: sync cross-list drag on reconnect`).
+3. Run `npm run lint` before pushing.
+4. Open a Pull Request describing the motivation and how you tested it.
 
 ---
 
-## 📄 License
+## License
 
-Distributed under the **MIT License**. See the project repository for details.
+This project is licensed under the **MIT License**. See the [LICENSE](./LICENSE) file for details.
 
 ---
 
-## 👤 Author
+## Author
 
-Made by **[Aayam Sinha](https://github.com/Thryyve)**
-
+**Aayam Sinha**  
+[![GitHub](https://img.shields.io/badge/GitHub-Thryyve-181717?style=flat-square&logo=github)](https://github.com/Thryyve)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0a66c2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/aayam-sinha/)
-[![Email](https://img.shields.io/badge/Email-Say%20Hi-ea4335?style=flat-square&logo=gmail)](mailto:sinhaaayam12@gmail.com)
+[![Email](https://img.shields.io/badge/Email-Contact-ea4335?style=flat-square&logo=gmail)](mailto:sinhaaayam12@gmail.com)
